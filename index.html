@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AstroDiscover - Descubre tu Signo Zodiacal</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@1,6..72,200..800&family=Manrope:wght@200..800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #e3c376;
+            --on-primary: #3e2e00;
+            --secondary: #bcc7de;
+            --tertiary: #cebdff;
+            --surface: #10131a;
+            --on-surface: #e1e2eb;
+            --background: #10131a;
+            --error: #ffb4ab;
+            --surface-container: #1d2026;
+            --surface-container-high: #272a31;
+            --outline: #909097;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body { 
+            font-family: 'Manrope', sans-serif; 
+            background-color: var(--background);
+            color: var(--on-surface);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-serif { font-family: 'Newsreader', serif; }
+        
+        #p5-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+        
+        .glass-premium {
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(255,255,255,0.18);
+            box-shadow: 0 8px 32px 0 rgba(0,0,0,0.37),
+                        inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+        
+        .glow-border {
+            position: relative;
+        }
+        .glow-border::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            background: linear-gradient(45deg, #e3c376, #cebdff, #e3c376, #ffdf95);
+            border-radius: inherit;
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s;
+            filter: blur(8px);
+        }
+        .glow-border:hover::before {
+            opacity: 0.7;
+            animation: rotate 3s linear infinite;
+        }
+        
+        @keyframes rotate {
+            from { filter: blur(8px) hue-rotate(0deg); }
+            to { filter: blur(8px) hue-rotate(360deg); }
+        }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        @keyframes glowPulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(227,195,118,0.4), 0 0 40px rgba(206,189,255,0.2); }
+            50% { box-shadow: 0 0 40px rgba(227,195,118,0.8), 0 0 80px rgba(206,189,255,0.4); }
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            25% { transform: translateY(-10px) rotate(1deg); }
+            75% { transform: translateY(10px) rotate(-1deg); }
+        }
+        
+        @keyframes shimmer {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        @keyframes wiggle {
+            0%, 100% { transform: rotate(-3deg); }
+            50% { transform: rotate(3deg); }
+        }
+        
+        .animate-fade-in { animation: fadeInUp 0.8s ease-out forwards; }
+        .animate-fade-scale { animation: fadeInScale 0.6s ease-out forwards; }
+        .animate-glow { animation: glowPulse 2s ease-in-out infinite; }
+        .animate-float { animation: float 6s ease-in-out infinite; }
+        .animate-shimmer { 
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+        }
+        .animate-bounce { animation: bounce 2s ease-in-out infinite; }
+        .animate-spin-slow { animation: spin-slow 20s linear infinite; }
+        .animate-wiggle { animation: wiggle 1s ease-in-out infinite; }
+        
+        .delay-100 { animation-delay: 0.1s; }
+        .delay-200 { animation-delay: 0.2s; }
+        .delay-300 { animation-delay: 0.3s; }
+        .delay-500 { animation-delay: 0.5s; }
+        .delay-700 { animation-delay: 0.7s; }
+        
+        .btn-shiny {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+        .btn-shiny::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.5s;
+        }
+        .btn-shiny:hover::before {
+            left: 100%;
+        }
+        .btn-shiny:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(227,195,118,0.4);
+        }
+        
+        .input-animated {
+            transition: all 0.3s;
+        }
+        .input-animated:focus {
+            transform: scale(1.02);
+            box-shadow: 0 0 30px rgba(227,195,118,0.3);
+        }
+        
+        .result-card {
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+        .result-card:hover {
+            transform: rotateY(5deg) rotateX(5deg) scale(1.02);
+        }
+        
+        .particle-dot {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        
+        .text-gradient {
+            background: linear-gradient(90deg, #e3c376, #cebdff, #ffdf95, #e3c376);
+            background-size: 300% 100%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: shimmer 3s linear infinite;
+        }
+        
+        .hover-wave:hover {
+            animation: wiggle 0.5s ease-in-out;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #10131a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #e3c376, #cebdff);
+            border-radius: 5px;
+        }
+        
+        body {
+            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='none' stroke='%23e3c376' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='4' fill='%23e3c376'/%3E%3C/svg%3E") 12 12, auto;
+        }
+        
+        #resultado-signo {
+            display: none;
+        }
+        #resultado-signo.visible {
+            display: block;
+        }
+        
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .text-primary { color: var(--primary); }
+        .text-secondary { color: var(--secondary); }
+        .text-tertiary { color: var(--tertiary); }
+        .text-error { color: var(--error); }
+        .bg-primary { background-color: var(--primary); }
+        .bg-tertiary { background-color: var(--tertiary); }
+        .bg-error-container { background-color: #93000a; }
+        .border-primary { border-color: var(--primary); }
+        .border-tertiary { border-color: var(--tertiary); }
+
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden relative">
+
+    <div id="p5-background"></div>
+
+    <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        <div class="particle-dot w-2 h-2 bg-primary/40 top-20 left-10 animate-float" style="animation-delay: 0s;"></div>
+        <div class="particle-dot w-3 h-3 bg-tertiary/30 top-40 right-20 animate-float" style="animation-delay: 1s;"></div>
+        <div class="particle-dot w-2 h-2 bg-primary/50 bottom-32 left-1/4 animate-float" style="animation-delay: 2s;"></div>
+        <div class="particle-dot w-4 h-4 bg-tertiary/20 top-1/3 right-1/3 animate-float" style="animation-delay: 0.5s;"></div>
+        <div class="particle-dot w-2 h-2 bg-primary/30 bottom-20 right-10 animate-float" style="animation-delay: 1.5s;"></div>
+    </div>
+
+    <nav class="fixed top-0 z-50 glass-premium flex justify-between items-center w-full px-6 py-4 animate-fade-in">
+        <div class="flex items-center gap-3 hover-wave cursor-pointer">
+            <div class="relative">
+                <span class="material-symbols-outlined text-primary text-3xl animate-glow" style="color: var(--primary);">stars</span>
+                <div class="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse" style="background: rgba(227,195,118,0.2);"></div>
+            </div>
+            <span class="text-2xl font-serif italic text-gradient tracking-wide">AstroDiscover</span>
+        </div>
+        <div class="flex items-center gap-6">
+            <div class="hidden md:flex gap-8 items-center">
+                <span class="font-sans uppercase tracking-widest text-xs cursor-pointer transition-all duration-300 hover:scale-110 hover-wave" style="color: var(--primary);">Descubrir</span>
+                <span class="font-sans uppercase tracking-widest text-xs cursor-pointer transition-all duration-300 hover:scale-110 hover-wave" style="color: var(--secondary);">Constelaciones</span>
+                <span class="font-sans uppercase tracking-widest text-xs cursor-pointer transition-all duration-300 hover:scale-110 hover-wave" style="color: var(--secondary);">Perfil</span>
+            </div>
+            <div class="relative group">
+                <span class="material-symbols-outlined cursor-pointer transition-all duration-300 active:scale-95 group-hover:rotate-12 text-2xl" style="color: var(--secondary);">account_circle</span>
+                <div class="absolute inset-0 bg-tertiary/20 blur-lg rounded-full opacity-0 group-hover:opacity-100 transition-opacity" style="background: rgba(206,189,255,0.2);"></div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow flex flex-col items-center justify-center px-6 relative py-20 pt-36">
+        <div class="w-full max-w-3xl text-center z-10">
+            <div class="animate-fade-in">
+                <div class="inline-block mb-4 px-4 py-2 rounded-full glass-premium border animate-float" style="border-color: rgba(227,195,118,0.3);">
+                    <span class="text-xs uppercase tracking-[0.3em]" style="color: var(--primary);">✨ Descubre tu destino celestial ✨</span>
+                </div>
+                <h1 class="text-5xl md:text-8xl font-serif italic tracking-tight mb-6">
+                    <span style="color: var(--on-surface); text-shadow: 0 0 30px rgba(227,195,118,0.3);">Revela tu</span><br>
+                    <span class="text-gradient">Camino Celestial</span>
+                </h1>
+                <p class="font-body text-lg md:text-xl mb-12 max-w-lg mx-auto leading-relaxed drop-shadow-lg animate-fade-in delay-100" style="color: var(--secondary);">
+                    Las estrellas se alinearon en el momento en que naciste. Ingresa tu fecha de nacimiento y descubre los secretos que el cosmos tiene para ti.
+                </p>
+            </div>
+
+            <div class="relative group max-w-md mx-auto animate-fade-in delay-200 glow-border">
+                <div class="absolute -inset-1 rounded-2xl blur-xl opacity-50 group-hover:opacity-80 transition duration-500 animate-glow" style="background: linear-gradient(to right, var(--primary), var(--tertiary), var(--primary));"></div>
+                <div class="relative glass-premium rounded-2xl px-8 py-6 flex flex-col items-start gap-3 transition-all duration-300 group-hover:scale-[1.02]">
+                    <!-- TEXTO EN NEGRO -->
+                    <label class="text-[11px] uppercase tracking-[0.25em] font-bold ml-12 flex items-center gap-2" style="color: #000000;">
+                        <span class="animate-bounce">📅</span> Fecha de Nacimiento
+                    </label>
+                    <div class="flex items-center gap-4 w-full">
+                        <div class="relative">
+                            <span class="material-symbols-outlined text-3xl animate-pulse" style="color: var(--primary);">calendar_month</span>
+                            <div class="absolute inset-0 blur-lg rounded-full animate-ping" style="background: rgba(227,195,118,0.3);"></div>
+                        </div>
+                        <!-- INPUT CON TEXTO Y PLACEHOLDER EN NEGRO -->
+                        <input id="fecha-nacimiento" class="input-animated bg-transparent border-none focus:ring-0 w-full text-2xl font-body outline-none text-center" 
+                               style="color: #000000;" 
+                               placeholder="DD/MM/AAAA" 
+                               type="text" 
+                               maxlength="10"
+                               onfocus="this.style.color='#000000'"
+                               oninput="this.style.color='#000000'"/>
+                    </div>
+                    <div class="w-full h-0.5 mt-2" style="background: linear-gradient(to right, transparent, rgba(227,195,118,0.5), transparent);"></div>
+                </div>
+            </div>
+
+            <div id="mensaje-error" class="mt-4 text-sm hidden animate-fade-scale px-4 py-2 rounded-lg backdrop-blur-sm" style="color: var(--error); background: rgba(147,0,10,0.3);">
+                ⚠️ Por favor ingresa una fecha válida en formato DD/MM/AAAA
+            </div>
+
+            <div class="mt-10 animate-fade-in delay-300">
+                <button onclick="consultarSigno()" class="btn-shiny group relative px-14 py-5 rounded-2xl overflow-hidden transition-all duration-500 active:scale-95 animate-glow" style="background: linear-gradient(to bottom right, var(--primary), #ffdf95, #594400);">
+                    <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500" style="background: linear-gradient(to bottom right, #fff5d6, var(--primary), #997e38);"></div>
+                    <span class="relative z-10 flex items-center gap-3 font-bold uppercase tracking-[0.2em] text-sm" style="color: var(--on-primary);">
+                        <span class="material-symbols-outlined text-lg">auto_awesome</span>
+                        Consultar Signo
+                        <span class="material-symbols-outlined text-lg">auto_awesome</span>
+                    </span>
+                </button>
+            </div>
+
+            <div id="resultado-signo" class="mt-16 relative">
+                <div class="result-card w-full max-w-2xl mx-auto rounded-3xl glass-premium border flex flex-col items-center justify-center p-10 overflow-hidden glow-border" style="border-color: rgba(227,195,118,0.4);">
+                    <div class="absolute top-6 left-6 w-4 h-4 rounded-full animate-ping" style="background: rgba(227,195,118,0.6);"></div>
+                    <div class="absolute top-6 right-6 w-3 h-3 rounded-full animate-ping" style="animation-delay: 0.5s; background: rgba(206,189,255,0.6);"></div>
+                    <div class="absolute bottom-6 left-6 w-3 h-3 rounded-full animate-ping" style="animation-delay: 1s; background: rgba(206,189,255,0.6);"></div>
+                    <div class="absolute bottom-6 right-6 w-4 h-4 rounded-full animate-ping" style="animation-delay: 1.5s; background: rgba(227,195,118,0.6);"></div>
+
+                    <div class="absolute inset-8 border rounded-full animate-spin-slow pointer-events-none" style="border-color: rgba(227,195,118,0.1);"></div>
+                    <div class="absolute inset-12 border rounded-full animate-spin-slow pointer-events-none" style="animation-direction: reverse; animation-duration: 15s; border-color: rgba(206,189,255,0.1);"></div>
+
+                    <div class="relative z-10 flex flex-col items-center text-center">
+                        <div id="signo-icono" class="relative w-28 h-28 rounded-full border-2 flex items-center justify-center mb-6 animate-float" style="border-color: rgba(227,195,118,0.5); background: linear-gradient(to bottom right, rgba(227,195,118,0.3), rgba(227,195,118,0.1), transparent);">
+                            <div class="absolute inset-0 blur-2xl rounded-full animate-pulse" style="background: rgba(227,195,118,0.2);"></div>
+                            <span class="material-symbols-outlined text-6xl relative z-10" style="color: var(--primary);" id="icono-span">brightness_7</span>
+                        </div>
+
+                        <h2 id="nombre-signo" class="font-serif italic text-6xl md:text-7xl mb-4 text-gradient" style="text-shadow: 0 0 20px rgba(227,195,118,0.5);">-</h2>
+
+                        <div id="info-signo" class="flex flex-wrap justify-center gap-3 mb-6">
+                            <span id="elemento-signo" class="px-4 py-2 rounded-full glass-premium border text-sm uppercase tracking-wider animate-fade-scale" style="border-color: rgba(227,195,118,0.3); color: var(--primary);">-</span>
+                            <span id="fecha-rango" class="px-4 py-2 rounded-full glass-premium border text-sm uppercase tracking-wider animate-fade-scale delay-100" style="border-color: rgba(206,189,255,0.3); color: var(--tertiary);">-</span>
+                        </div>
+
+                        <div class="glass-premium rounded-2xl p-6 max-w-lg border" style="border-color: rgba(255,255,255,0.1);">
+                            <p id="frase-signo" class="font-body text-lg leading-relaxed italic" style="color: rgba(225,226,235,0.9);">-</p>
+                        </div>
+
+                        <p class="font-body text-xs uppercase tracking-[0.3em] mt-8 flex items-center gap-2" style="color: rgba(188,199,222,0.6);">
+                            <span class="animate-pulse">✦</span>
+                            Tu esencia ha sido revelada
+                            <span class="animate-pulse">✦</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="md:hidden fixed bottom-0 left-0 w-full z-50 glass-premium border-t flex justify-around items-center pt-4 pb-8 px-6" style="border-color: rgba(227,195,118,0.2);">
+        <div class="flex flex-col items-center justify-center scale-110 transition-transform hover:scale-125 cursor-pointer" style="color: var(--primary); text-shadow: 0 0 10px rgba(227,195,118,0.5);">
+            <span class="material-symbols-outlined text-2xl animate-bounce">explore</span>
+            <span class="font-sans text-[10px] uppercase tracking-tighter mt-1 font-semibold">Descubrir</span>
+        </div>
+        <div class="flex flex-col items-center justify-center transition-all hover:scale-110 cursor-pointer" style="color: rgba(188,199,222,0.6);">
+            <span class="material-symbols-outlined text-2xl">auto_awesome</span>
+            <span class="font-sans text-[10px] uppercase tracking-tighter mt-1">Constelaciones</span>
+        </div>
+        <div class="flex flex-col items-center justify-center transition-all hover:scale-110 cursor-pointer" style="color: rgba(188,199,222,0.6);">
+            <span class="material-symbols-outlined text-2xl">person</span>
+            <span class="font-sans text-[10px] uppercase tracking-tighter mt-1">Perfil</span>
+        </div>
+    </div>
+
+    <script>
+        // Placeholder color negro
+        const style = document.createElement('style');
+        style.textContent = `
+            ::placeholder { color: #000000 !important; opacity: 0.6; }
+            :-ms-input-placeholder { color: #000000 !important; }
+            ::-ms-input-placeholder { color: #000000 !important; }
+        `;
+        document.head.appendChild(style);
+
+        const signosZodiacales = [
+            {
+                nombre: "Capricornio",
+                icono: "emoji_symbols",
+                elemento: "Tierra",
+                inicio: { dia: 22, mes: 12 },
+                fin: { dia: 19, mes: 1 },
+                frase: "La disciplina y la perseverancia son tus aliadas. Eres un alma ambiciosa que construye su éxito paso a paso, transformando sueños en realidades tangibles."
+            },
+            {
+                nombre: "Acuario",
+                icono: "water_drop",
+                elemento: "Aire",
+                inicio: { dia: 20, mes: 1 },
+                fin: { dia: 18, mes: 2 },
+                frase: "Tu mente visionaria trasciende lo convencional. Eres el innovador que ilumina el camino hacia el futuro, rompiendo barreras con originalidad."
+            },
+            {
+                nombre: "Piscis",
+                icono: "waves",
+                elemento: "Agua",
+                inicio: { dia: 19, mes: 2 },
+                fin: { dia: 20, mes: 3 },
+                frase: "Tu intuición y sensibilidad son dones divinos. Nadas en las profundidades del alma humana con compasión infinita y creatividad sin límites."
+            },
+            {
+                nombre: "Aries",
+                icono: "flare",
+                elemento: "Fuego",
+                inicio: { dia: 21, mes: 3 },
+                fin: { dia: 19, mes: 4 },
+                frase: "El fuego de tu espíritu enciende nuevos comienzos. Eres el guerrero audaz que lidera con pasión, coraje y una energía que contagia a todos."
+            },
+            {
+                nombre: "Tauro",
+                icono: "spa",
+                elemento: "Tierra",
+                inicio: { dia: 20, mes: 4 },
+                fin: { dia: 20, mes: 5 },
+                frase: "Tu fuerza reside en la paciencia y la estabilidad. Eres el pilar firme que florece con belleza, determinación y un amor por lo sensorial."
+            },
+            {
+                nombre: "Géminis",
+                icono: "group",
+                elemento: "Aire",
+                inicio: { dia: 21, mes: 5 },
+                fin: { dia: 20, mes: 6 },
+                frase: "Tu curiosidad y versatilidad no conocen límites. Eres el mensajero que conecta mundos con tu elocuencia brillante y tu mente inquieta."
+            },
+            {
+                nombre: "Cáncer",
+                icono: "home",
+                elemento: "Agua",
+                inicio: { dia: 21, mes: 6 },
+                fin: { dia: 22, mes: 7 },
+                frase: "Tu corazón nutridor es un refugio para los demás. Eres la luna que ilumina las emociones más profundas con ternura y protección infinita."
+            },
+            {
+                nombre: "Leo",
+                icono: "brightness_7",
+                elemento: "Fuego",
+                inicio: { dia: 23, mes: 7 },
+                fin: { dia: 22, mes: 8 },
+                frase: "Radiante y creativo, tu luz interior ilumina el mundo. Eres el rey del zodiaco con un corazón generoso que inspira a todos a tu alrededor."
+            },
+            {
+                nombre: "Virgo",
+                icono: "eco",
+                elemento: "Tierra",
+                inicio: { dia: 23, mes: 8 },
+                fin: { dia: 22, mes: 9 },
+                frase: "Tu precisión y dedicación perfeccionan todo lo que tocas. Eres el artesano que transforma lo ordinario en extraordinario con meticulosidad."
+            },
+            {
+                nombre: "Libra",
+                icono: "balance",
+                elemento: "Aire",
+                inicio: { dia: 23, mes: 9 },
+                fin: { dia: 22, mes: 10 },
+                frase: "Tu búsqueda de armonía y belleza embellece el mundo. Eres el diplomata que une corazones con elegancia, gracia y sentido de la justicia."
+            },
+            {
+                nombre: "Escorpio",
+                icono: "whatshot",
+                elemento: "Agua",
+                inicio: { dia: 23, mes: 10 },
+                fin: { dia: 21, mes: 11 },
+                frase: "Tu intensidad y profundidad transforman todo lo que tocas. Eres el fénix que renace de sus propias cenizas con poder y misterio."
+            },
+            {
+                nombre: "Sagitario",
+                icono: "explore",
+                elemento: "Fuego",
+                inicio: { dia: 22, mes: 11 },
+                fin: { dia: 21, mes: 12 },
+                frase: "Tu espíritu aventurero busca la verdad y la libertad. Eres el arquero que apunta siempre hacia nuevos horizontes con optimismo infinito."
+            }
+        ];
+
+        function obtenerSigno(dia, mes) {
+            for (let signo of signosZodiacales) {
+                if (signo.nombre === "Capricornio") {
+                    if ((mes === 12 && dia >= signo.inicio.dia) || (mes === 1 && dia <= signo.fin.dia)) {
+                        return signo;
+                    }
+                } else {
+                    if ((mes === signo.inicio.mes && dia >= signo.inicio.dia) || 
+                        (mes === signo.fin.mes && dia <= signo.fin.dia)) {
+                        return signo;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function formatearRango(signo) {
+            const meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+            return `${signo.inicio.dia} ${meses[signo.inicio.mes - 1]} - ${signo.fin.dia} ${meses[signo.fin.mes - 1]}`;
+        }
+
+        function crearConfeti() {
+            const colors = ['#e3c376', '#cebdff', '#ffdf95', '#ffb4ab', '#bcc7de'];
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.top = '-10px';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+                confetti.style.animation = `fall ${Math.random() * 3 + 2}s linear forwards`;
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => confetti.remove(), 5000);
+            }
+        }
+
+        const fallStyle = document.createElement('style');
+        fallStyle.textContent = `
+            @keyframes fall {
+                to {
+                    transform: translateY(100vh) rotate(720deg);
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(fallStyle);
+
+        function consultarSigno() {
+            const input = document.getElementById('fecha-nacimiento');
+            const errorMsg = document.getElementById('mensaje-error');
+            const resultadoDiv = document.getElementById('resultado-signo');
+            
+            const fechaTexto = input.value.trim();
+            const regex = /^(\d{2})\/(\d{2})\/(\d{4})$/;
+            const match = fechaTexto.match(regex);
+            
+            if (!match) {
+                errorMsg.classList.remove('hidden');
+                resultadoDiv.classList.remove('visible');
+                input.classList.add('animate-wiggle');
+                setTimeout(() => input.classList.remove('animate-wiggle'), 500);
+                return;
+            }
+            
+            const dia = parseInt(match[1]);
+            const mes = parseInt(match[2]);
+            const anio = parseInt(match[3]);
+            
+            const fecha = new Date(anio, mes - 1, dia);
+            if (fecha.getDate() !== dia || fecha.getMonth() !== mes - 1 || fecha.getFullYear() !== anio) {
+                errorMsg.classList.remove('hidden');
+                resultadoDiv.classList.remove('visible');
+                return;
+            }
+            
+            errorMsg.classList.add('hidden');
+            
+            const signo = obtenerSigno(dia, mes);
+            
+            if (signo) {
+                document.getElementById('nombre-signo').textContent = signo.nombre;
+                document.getElementById('frase-signo').textContent = signo.frase;
+                document.getElementById('elemento-signo').textContent = signo.elemento;
+                document.getElementById('fecha-rango').textContent = formatearRango(signo);
+                
+                const iconoSpan = document.getElementById('icono-span');
+                iconoSpan.textContent = signo.icono;
+                
+                resultadoDiv.classList.add('visible');
+                
+                crearConfeti();
+                
+                setTimeout(() => {
+                    resultadoDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 100);
+            }
+        }
+
+        document.getElementById('fecha-nacimiento').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                consultarSigno();
+            }
+        });
+
+        document.getElementById('fecha-nacimiento').addEventListener('input', function(e) {
+            let valor = e.target.value.replace(/\D/g, '');
+            if (valor.length >= 2) {
+                valor = valor.substring(0, 2) + '/' + valor.substring(2);
+            }
+            if (valor.length >= 5) {
+                valor = valor.substring(0, 5) + '/' + valor.substring(5, 9);
+            }
+            e.target.value = valor;
+            // Mantener color negro mientras escribe
+            e.target.style.color = '#000000';
+        });
+    </script>
+
+    <script>
+        let stars = [];
+        let particles = [];
+        let waveParticles = [];
+        let shootingStars = [];
+        let orbs = [];
+        let numStars = 250;
+        let numParticles = 100;
+        let numWaves = 60;
+        let numOrbs = 8;
+
+        function setup() {
+            let canvas = createCanvas(windowWidth, windowHeight);
+            canvas.parent('p5-background');
+            
+            for (let i = 0; i < numStars; i++) {
+                stars.push(new BackgroundStar());
+            }
+            
+            for (let i = 0; i < numParticles; i++) {
+                particles.push(new InteractiveParticle());
+            }
+            
+            for (let i = 0; i < numWaves; i++) {
+                waveParticles.push(new WaveParticle());
+            }
+            
+            for (let i = 0; i < numOrbs; i++) {
+                orbs.push(new FloatingOrb());
+            }
+        }
+
+        function draw() {
+            background(16, 19, 26, 35);
+            
+            for (let star of stars) {
+                star.update();
+                star.show();
+            }
+            
+            drawWaves();
+            
+            for (let orb of orbs) {
+                orb.update();
+                orb.show();
+            }
+            
+            drawConnections();
+            for (let particle of particles) {
+                particle.update();
+                particle.show();
+            }
+            
+            if (random(1) < 0.04) {
+                shootingStars.push(new ShootingStar());
+            }
+            
+            for (let i = shootingStars.length - 1; i >= 0; i--) {
+                shootingStars[i].update();
+                shootingStars[i].show();
+                if (shootingStars[i].isDead()) {
+                    shootingStars.splice(i, 1);
+                }
+            }
+            
+            drawNebula();
+            drawVignette();
+        }
+
+        class BackgroundStar {
+            constructor() {
+                this.x = random(width);
+                this.y = random(height);
+                this.size = random(0.5, 4);
+                this.baseAlpha = random(50, 255);
+                this.alpha = this.baseAlpha;
+                this.twinkleSpeed = random(0.02, 0.1);
+                this.twinkleOffset = random(TWO_PI);
+                this.isGold = random(1) > 0.55;
+                this.parallaxFactor = random(0.1, 0.6);
+            }
+            
+            update() {
+                let targetX = this.x + (mouseX - width/2) * this.parallaxFactor * 0.015;
+                let targetY = this.y + (mouseY - height/2) * this.parallaxFactor * 0.015;
+                
+                this.x = lerp(this.x, targetX, 0.05);
+                this.y = lerp(this.y, targetY, 0.05);
+                
+                this.alpha = this.baseAlpha + sin(frameCount * this.twinkleSpeed + this.twinkleOffset) * 100;
+                
+                if (this.x < 0) this.x = width;
+                if (this.x > width) this.x = 0;
+                if (this.y < 0) this.y = height;
+                if (this.y > height) this.y = 0;
+            }
+            
+            show() {
+                noStroke();
+                if (this.isGold) {
+                    fill(227, 195, 118, this.alpha);
+                    drawingContext.shadowColor = 'rgba(227, 195, 118, 0.9)';
+                } else {
+                    fill(206, 189, 255, this.alpha * 0.7);
+                    drawingContext.shadowColor = 'rgba(206, 189, 255, 0.7)';
+                }
+                
+                drawingContext.shadowBlur = this.size * 5;
+                ellipse(this.x, this.y, this.size);
+                drawingContext.shadowBlur = 0;
+            }
+        }
+
+        class InteractiveParticle {
+            constructor() {
+                this.pos = createVector(random(width), random(height));
+                this.vel = p5.Vector.random2D().mult(random(0.5, 2.5));
+                this.size = random(3, 10);
+                this.baseSize = this.size;
+                this.color = random(1) > 0.5 ? 'gold' : 'purple';
+                this.alpha = random(100, 255);
+                this.pulseSpeed = random(0.03, 0.1);
+                this.pulseOffset = random(TWO_PI);
+            }
+            
+            update() {
+                this.pos.add(this.vel);
+                
+                if (this.pos.x < 0 || this.pos.x > width) this.vel.x *= -1;
+                if (this.pos.y < 0 || this.pos.y > height) this.vel.y *= -1;
+                
+                let mouse = createVector(mouseX, mouseY);
+                let d = dist(this.pos.x, this.pos.y, mouse.x, mouse.y);
+                if (d < 200) {
+                    let force = p5.Vector.sub(this.pos, mouse);
+                    force.setMag(map(d, 0, 200, 3, 0));
+                    this.pos.add(force);
+                }
+                
+                this.size = this.baseSize + sin(frameCount * this.pulseSpeed + this.pulseOffset) * 3;
+            }
+            
+            show() {
+                noStroke();
+                if (this.color === 'gold') {
+                    fill(227, 195, 118, this.alpha);
+                    drawingContext.shadowColor = 'rgba(227, 195, 118, 1)';
+                } else {
+                    fill(206, 189, 255, this.alpha);
+                    drawingContext.shadowColor = 'rgba(206, 189, 255, 1)';
+                }
+                
+                drawingContext.shadowBlur = 20;
+                ellipse(this.pos.x, this.pos.y, this.size);
+                drawingContext.shadowBlur = 0;
+            }
+        }
+
+        function drawConnections() {
+            for (let i = 0; i < particles.length; i++) {
+                let connectionsCount = 0;
+                for (let j = i + 1; j < particles.length; j++) {
+                    let d = dist(particles[i].pos.x, particles[i].pos.y, 
+                                particles[j].pos.x, particles[j].pos.y);
+                    
+                    if (d < 150 && connectionsCount < 3) {
+                        let alpha = map(d, 0, 150, 120, 0);
+                        let r = map(d, 0, 150, 227, 206);
+                        let g = map(d, 0, 150, 195, 189);
+                        let b = map(d, 0, 150, 118, 255);
+                        
+                        stroke(r, g, b, alpha);
+                        strokeWeight(map(d, 0, 150, 2, 0.3));
+                        line(particles[i].pos.x, particles[i].pos.y,
+                            particles[j].pos.x, particles[j].pos.y);
+                        
+                        connectionsCount++;
+                    }
+                }
+            }
+        }
+
+        class WaveParticle {
+            constructor() {
+                this.x = random(width);
+                this.y = random(height);
+                this.amplitude = random(30, 80);
+                this.frequency = random(0.008, 0.025);
+                this.speed = random(0.02, 0.06);
+                this.offset = random(TWO_PI);
+                this.alpha = random(15, 50);
+            }
+            
+            show() {
+                noFill();
+                stroke(227, 195, 118, this.alpha);
+                strokeWeight(1.5);
+                
+                beginShape();
+                for (let x = 0; x < width; x += 8) {
+                    let y = this.y + sin(x * this.frequency + frameCount * this.speed + this.offset) * this.amplitude;
+                    vertex(x, y);
+                }
+                endShape();
+            }
+        }
+
+        function drawWaves() {
+            for (let wave of waveParticles) {
+                wave.show();
+            }
+        }
+
+        class FloatingOrb {
+            constructor() {
+                this.x = random(width);
+                this.y = random(height);
+                this.size = random(80, 300);
+                this.vx = random(-0.4, 0.4);
+                this.vy = random(-0.3, 0.3);
+                this.isGold = random(1) > 0.5;
+                this.pulseSpeed = random(0.008, 0.02);
+            }
+            
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                
+                if (this.x < -this.size) this.x = width + this.size;
+                if (this.x > width + this.size) this.x = -this.size;
+                if (this.y < -this.size) this.y = height + this.size;
+                if (this.y > height + this.size) this.y = -this.size;
+            }
+            
+            show() {
+                let pulse = sin(frameCount * this.pulseSpeed) * 0.15 + 0.85;
+                let currentSize = this.size * pulse;
+                
+                noFill();
+                
+                if (this.isGold) {
+                    stroke(227, 195, 118, 20);
+                } else {
+                    stroke(206, 189, 255, 15);
+                }
+                
+                strokeWeight(3);
+                ellipse(this.x, this.y, currentSize);
+                
+                if (this.isGold) {
+                    stroke(227, 195, 118, 10);
+                } else {
+                    stroke(206, 189, 255, 8);
+                }
+                
+                strokeWeight(6);
+                ellipse(this.x, this.y, currentSize * 0.7);
+            }
+        }
+
+        class ShootingStar {
+            constructor() {
+                this.x = random(width * 0.1, width * 0.9);
+                this.y = random(height * 0.05, height * 0.35);
+                this.len = random(150, 400);
+                this.speed = random(18, 30);
+                this.angle = random(PI/3, PI/2.2);
+                this.thickness = random(2, 5);
+                this.life = 255;
+                this.decay = random(6, 15);
+            }
+            
+            update() {
+                this.x += cos(this.angle) * this.speed;
+                this.y += sin(this.angle) * this.speed;
+                this.life -= this.decay;
+            }
+            
+            show() {
+                if (this.life <= 0) return;
+                
+                for (let i = 0; i < this.len; i += 2) {
+                    let alpha = map(i, 0, this.len, this.life, 0);
+                    let px = this.x - cos(this.angle) * i;
+                    let py = this.y - sin(this.angle) * i;
+                    let weight = map(i, 0, this.len, this.thickness, 0.3);
+                    
+                    noStroke();
+                    fill(255, 250, 220, alpha);
+                    ellipse(px, py, weight);
+                }
+                
+                drawingContext.shadowBlur = 40;
+                drawingContext.shadowColor = 'rgba(255, 250, 220, 1)';
+                fill(255, 255, 255, this.life);
+                ellipse(this.x, this.y, this.thickness * 5);
+                drawingContext.shadowBlur = 0;
+                
+                if (random(1) < 0.4) {
+                    fill(227, 195, 118, this.life * 0.6);
+                    ellipse(this.x - random(this.len/2), this.y - random(15), random(3, 6));
+                }
+            }
+            
+            isDead() {
+                return this.life <= 0 || this.x > width + 400 || this.y > height + 400;
+            }
+        }
+
+        function drawNebula() {
+            noStroke();
+            
+            let g1 = drawingContext.createRadialGradient(
+                width * 0.2, height * 0.2, 0,
+                width * 0.2, height * 0.2, 700
+            );
+            g1.addColorStop(0, 'rgba(227, 195, 118, 0.08)');
+            g1.addColorStop(0.4, 'rgba(227, 195, 118, 0.025)');
+            g1.addColorStop(1, 'rgba(227, 195, 118, 0)');
+            drawingContext.fillStyle = g1;
+            rect(0, 0, width, height);
+            
+            let g2 = drawingContext.createRadialGradient(
+                width * 0.8, height * 0.8, 0,
+                width * 0.8, height * 0.8, 600
+            );
+            g2.addColorStop(0, 'rgba(206, 189, 255, 0.07)');
+            g2.addColorStop(0.4, 'rgba(206, 189, 255, 0.02)');
+            g2.addColorStop(1, 'rgba(206, 189, 255, 0)');
+            drawingContext.fillStyle = g2;
+            rect(0, 0, width, height);
+            
+            let g3 = drawingContext.createRadialGradient(
+                width * 0.5, height * 0.5, 0,
+                width * 0.5, height * 0.5, 500
+            );
+            g3.addColorStop(0, 'rgba(255, 223, 149, 0.03)');
+            g3.addColorStop(1, 'rgba(255, 223, 149, 0)');
+            drawingContext.fillStyle = g3;
+            rect(0, 0, width, height);
+        }
+
+        function drawVignette() {
+            let gradient = drawingContext.createRadialGradient(
+                width/2, height/2, height * 0.25,
+                width/2, height/2, height * 0.95
+            );
+            gradient.addColorStop(0, 'rgba(16, 19, 26, 0)');
+            gradient.addColorStop(1, 'rgba(16, 19, 26, 0.5)');
+            
+            drawingContext.fillStyle = gradient;
+            rect(0, 0, width, height);
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+        }
+    </script>
+
+</body>
+</html>
